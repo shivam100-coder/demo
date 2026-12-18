@@ -1,0 +1,59 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code checkout karo
+        uses: actions/checkout@v4
+
+      - name: Java 17 setup karo
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle setup karo
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Android SDK setup karo
+        uses: android-actions/setup-android@v3
+
+      - name: Android platform install karo
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: APK build karo
+        run: gradle assembleDebug --stacktrace
+
+      - name: APK ka naam saaf karo
+        run: cp app/build/outputs/apk/debug/app-debug.apk TaskNova-v1.0.apk
+
+      - name: APK artifact upload karo
+        uses: actions/upload-artifact@v4
+        with:
+          name: TaskNova-APK
+          path: TaskNova-v1.0.apk
+
+      - name: GitHub Release me APK daalo (direct download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: TaskNova v1.0 (build ${{ github.run_number }})
+          body: |
+            ## ✓ TaskNova — Advanced Todo App
+
+            **Install:** Neeche `TaskNova-v1.0.apk` download karke phone me kholo.
+            Pehli baar "Install unknown apps" ki permission maang sakta hai — Allow kar do.
+          files: TaskNova-v1.0.apk
